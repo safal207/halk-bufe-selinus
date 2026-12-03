@@ -11,7 +11,7 @@ export const categories = [
   ['drinks','Sıcak içecekler','Напитки','Hot drinks','Heiße Getränke','cup']
 ].map(([id, tr, ru, en, de, icon]) => ({id, name:{tr,ru,en,de}, icon}));
 
-// Dish images are generated serving illustrations.
+// Dish images are serving illustrations except explicitly marked reference photos.
 const rows = [
   ['kahvalti','breakfast',220,'Kahvaltı tabağı','Турецкий завтрак','Turkish breakfast plate','Türkischer Frühstücksteller','catalog/kahvalti'],
   ['karisik-omlet','breakfast',160,'Karışık omlet','Омлет с добавками','Mixed omelette','Omelett mit gemischter Füllung','catalog/karisik-omlet'],
@@ -53,8 +53,8 @@ const rows = [
   ['kabak','dessert',170,'Kabak tatlısı','Тыквенный десерт','Pumpkin dessert','Kürbisdessert','campaign/pumpkin-dessert'],
   ['revani','dessert',125,'Revani tatlısı','Ревани','Revani semolina cake','Revani (Grießkuchen)','campaign/revani'],
   ['gunun-tatlisi','dessert',null,'Günün tatlısı','Десерт дня','Dessert of the day','Dessert des Tages','catalog/gunun-tatlisi'],
-  ['pepsi','cold-drinks',null,'Pepsi','Pepsi','Pepsi','Pepsi','reference/drinks-fridge'],
-  ['water','cold-drinks',null,'Su','Вода','Water','Wasser','reference/drinks-fridge'],
+  ['pepsi','cold-drinks',null,'Pepsi','Pepsi','Pepsi','Pepsi','reference/drinks-fridge',true],
+  ['water','cold-drinks',null,'Su','Вода','Water','Wasser','reference/drinks-fridge',true],
   ['cay','drinks',10,'Çay','Турецкий чай','Turkish tea','Türkischer Tee','branding/turkish-tea'],
   ['bitki-cayi','drinks',20,'Bitki çayı','Травяной чай','Herbal tea','Kräutertee','branding/herbal-tea'],
   ['turk-kahvesi','drinks',50,'Türk kahvesi','Турецкий кофе','Turkish coffee','Türkischer Kaffee','branding/turkish-coffee'],
@@ -75,5 +75,12 @@ const kidsSides = {
   en:'With rice pilaf, French fries, red cabbage and cucumber.',
   de:'Mit Reis, Pommes frites, Rotkohl und Gurke.'
 };
-export const menu = rows.map(([id, category, price, tr, ru, en, de, photo]) =>
-  ({ id, category, price, name: {tr, ru, en, de}, photo, description: category === 'kids' ? kidsSides : platedChicken.has(id) ? chickenSides : undefined }));
+const fridgeReference = {
+  tr:'Buzdolabının referans fotoğrafıdır; ürünün kendi fotoğrafı değildir. Fiyatı, boyutu ve stok durumunu kasadan öğrenin.',
+  ru:'Общее фото холодильника, не фото конкретной упаковки. Цену, объём и наличие уточняйте на кассе.',
+  en:'Reference photo of the fridge, not a product photo. Ask at the counter about price, size and availability.',
+  de:'Referenzfoto des Kühlschranks, kein Produktfoto. Preis, Größe und Verfügbarkeit bitte an der Kasse erfragen.',
+};
+export const menu = rows.map(([id, category, price, tr, ru, en, de, photo, referenceOnly = false]) =>
+  ({ id, category, price, name: {tr, ru, en, de}, photo, referenceOnly,
+    description: referenceOnly ? fridgeReference : category === 'kids' ? kidsSides : platedChicken.has(id) ? chickenSides : undefined }));

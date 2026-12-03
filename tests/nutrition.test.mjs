@@ -7,10 +7,12 @@ const {ingredients,nutritionData,vitaminProfiles,benefitProfiles}=await import(n
 const {recipeEnergy,nutritionFor,nutritionMarkup,nutritionLabels}=await import(new URL(folder+'nutrition.js',import.meta.url));
 const languages=['tr','ru','en','de'];
 
-test('all 44 dishes and drinks have four-language nutrition sections',()=>{
-  assert.equal(menu.length,44);
-  assert.deepEqual(Object.keys(nutritionData).sort(),menu.map(x=>x.id).sort());
-  for(const item of menu){
+const documentedMenu=menu.filter(item=>!item.referenceOnly);
+
+test('all 44 documented dishes and drinks have four-language nutrition sections',()=>{
+  assert.equal(documentedMenu.length,44);
+  assert.deepEqual(Object.keys(nutritionData).sort(),documentedMenu.map(x=>x.id).sort());
+  for(const item of documentedMenu){
     const data=nutritionData[item.id];
     assert.ok(['menu','typical','unknown'].includes(data.basis),item.id);
     assert.ok(benefitProfiles[data.benefit],item.id);

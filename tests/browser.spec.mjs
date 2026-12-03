@@ -362,3 +362,32 @@ test('owner incomplete POS guard: duplicate transaction prevents misleading reve
   await expect(page.locator('#result-note')).toContainText('Ошибки в чеках');
   await expect(page.locator('#warning-items')).toContainText('duplicate line_id');
 });
+
+test('cold drink references never break the menu or enter an order',async({page})=>{
+  const errors=[];
+  page.on('pageerror',error=>errors.push(String(error)));
+  await page.addInitScript(()=>{
+    localStorage.setItem('halk-bufe-selinus:v1:basket',JSON.stringify({pepsi:2,water:1}));
+  });
+  await openMenu(page);
+  await page.locator('[data-category="cold-drinks"]').click();
+  const card=page.locator('.menu-feed > .feature[data-dish="pepsi"]');
+  await expect(page.locator('.menu-feed > .feature')).toHaveCount(2);
+  await expect(card).toContainText('Цена на кассе');
+  await expect(card).toContainText('Общее фото холодильника');
+  await expect(card.locator('[data-add], [data-inside], [data-nutrition], [data-share]')).toHaveCount(0);
+  await expect.poll(()=>card.locator('img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  // Open the detail from the title, not a tap on the photo's like-enabled surface.
+  await card.locator('.item-open').click();
+  const details=page.locator('#item-dialog');
+  await expect(details).toBeVisible();
+  await expect(details).toContainText('Общее фото холодильника');
+  await expect(details.locator('[data-add], [data-inside], [data-share], .nutrition-panel')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(details).not.toBeVisible();
+  await page.locator('#search-toggle').click();
+  await page.locator('#search').fill('Pepsi');
+  await expect(page.locator('.menu-feed > .feature')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Корзина · 0'})).toBeVisible();
+  expect(errors).toEqual([]);
+});
