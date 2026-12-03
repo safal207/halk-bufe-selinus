@@ -1,13 +1,13 @@
 import {openShare} from './share.js?v=full-description-20261110';
 import {insideButton,openInside,setupInside} from './inside.js?v=inside-reveal-20261110';
-import {categories, menu} from './menu.js?v=pasta-retouch-20261107';
+import {categories, menu} from './menu.js?v=pasta-retouch-20261107-cold-drinks-1';
 import {copy} from './copy.js?v=counter-funnel-20261112';
 import {collections,collectionChoice,collectionItems,rotateItems} from './discover.js?v=discover-20261107';
 import {dayparts,daypartChoice,daypartFor,daypartPhoto,createDaypartClock} from './daypart.js?v=daypart-20261106';
 import {includedSides,recommendFor} from './cart-offer.js?v=cart-20261105';
 import {createSocialStore,socialKey} from './social.js?v=tiktok-social-20261110';
 import {nutritionLabels,nutritionMarkup,nutritionSearchText,nutritionSummary} from './nutrition.js?v=nutrition-20261105';
-import {basketKey, byId, getLanguage, read, readBasket, save} from './basket.js?v=pasta-retouch-20261107';
+import {basketKey, byId, getLanguage, read, readBasket, save} from './basket.js?v=pasta-retouch-20261107-cold-drinks-1';
 import {createDraftManager} from './order-draft.js?v=funnel-20261112';
 import {createFunnelEmitter} from './funnel-events.js?v=funnel-20261112';
 
@@ -97,7 +97,7 @@ function viewCount(item, compact = false) {
 }
 function socialBar(item, compact = false, feed = false, onPhoto = false) {
   const groupLabel = onPhoto ? ` role="group" aria-label="${t('socialActions')} · ${item.name[lang]}"` : '';
-  return `<div class="social-actions${compact ? ' social-compact' : ''}${feed ? ' social-feed' : ''}${onPhoto ? ' social-rail' : ''}"${groupLabel}>${likeButton(item,true)}${bookmarkButton(item)}${viewCount(item,compact)}<button class="social-share" type="button" data-share="${item.id}" aria-label="${t('share')} · ${item.name[lang]}" title="${t('share')}">${icon('share')}</button></div>`;
+  return `<div class="social-actions${compact ? ' social-compact' : ''}${feed ? ' social-feed' : ''}${onPhoto ? ' social-rail' : ''}"${groupLabel}>${likeButton(item,true)}${bookmarkButton(item)}${viewCount(item,compact)}${item.referenceOnly ? '' : `<button class="social-share" type="button" data-share="${item.id}" aria-label="${t('share')} · ${item.name[lang]}" title="${t('share')}">${icon('share')}</button>`}</div>`;
 }
 function rowHtml(item) {
   return `<li class="menu-row">${titleButton(item,true)}<div class="row-actions">${likeButton(item)}${bookmarkButton(item)}${item.price === null ? '' : addButton(item)}</div></li>`;
@@ -106,9 +106,9 @@ function featureHtml(item, inFeed = false) {
   const group = inFeed ? categories.find(row => row.id === item.category).name[lang] : '';
   return `<article class="feature" data-dish="${item.id}" data-photo="${item.photo}">
     <div class="feature-media">
-      <button class="nutrition-entry" type="button" data-nutrition="${item.id}" aria-haspopup="dialog" aria-controls="item-dialog" aria-label="${nutritionLabels[lang].title} · ${item.name[lang]}" title="${nutritionLabels[lang].title}">${icon('info')}<span>${nutritionSummary(item,lang)}</span><span class="nutrition-entry-label">${nutritionSummary(item,lang) === nutritionLabels[lang].details ? '' : ` · ${nutritionLabels[lang].details}`}</span></button>
+      ${item.referenceOnly ? '' : `<button class="nutrition-entry" type="button" data-nutrition="${item.id}" aria-haspopup="dialog" aria-controls="item-dialog" aria-label="${nutritionLabels[lang].title} · ${item.name[lang]}" title="${nutritionLabels[lang].title}">${icon('info')}<span>${nutritionSummary(item,lang)}</span><span class="nutrition-entry-label">${nutritionSummary(item,lang) === nutritionLabels[lang].details ? '' : ` · ${nutritionLabels[lang].details}`}</span></button>`}
       <button class="feature-open" type="button" data-item="${item.id}" aria-label="${item.name[lang]}"><img src="assets/${item.photo}.webp" loading="lazy" width="280" height="170" alt=""></button>
-      ${insideButton(item,lang)}
+      ${item.referenceOnly ? '' : insideButton(item,lang)}
       ${socialBar(item,true,inFeed,true)}
     </div>
     <div class="feature-info">${group ? `<div class="eyebrow feed-category">${group}</div>` : ''}${titleButton(item)}${item.description ? `<p class="dish-description">${item.description[lang]}</p>` : ''}<div class="feature-bottom"><span class="${item.price === null ? 'unknown' : 'price'}">${moneyOrAsk(item)}</span>${item.price === null ? '' : addButton(item,inFeed)}</div></div></article>`;
@@ -158,7 +158,7 @@ function renderMenu() {
   const ordered = categories.flatMap(group => menu.filter(item => item.category === group.id));
   const matching = rotateItems(collectionItems(ordered,collection,id=>social.liked(id))
     .filter(item => (category === 'all' || (category === 'liked' ? social.liked(item.id) : category === 'bookmarked' ? social.bookmarked(item.id) : item.category === category))
-      && (!query || [...Object.values(item.name),...Object.values(item.description ?? {}),nutritionSearchText(item)].some(text => normalize(text).includes(query)))),collectionStep);
+      && (!query || [...Object.values(item.name),...Object.values(item.description ?? {}),(item.referenceOnly ? '' : nutritionSearchText(item))].some(text => normalize(text).includes(query)))),collectionStep);
   displayedItems = matching;
   updateDiscoverState(matching);
   const emptyKey = collection === 'for-you' && !query ? (social.likedCount() ? 'discoverNoMore' : 'discoverNoLikes') : (category === 'liked' && !query ? 'noLikes' : category === 'bookmarked' && !query ? 'noBookmarks' : 'noResults');
@@ -486,18 +486,18 @@ function openItem(id, showNutrition = false) {
   itemOpen = item;
   $('item-category').textContent = categories.find(row => row.id === item.category).name[lang];
   $('item-title').textContent = item.name[lang];
-  $('item-body').innerHTML = `<img class="detail-photo" id="detail-photo" src="assets/${item.photo}.webp" alt=""><div class="inside-detail-action">${insideButton(item,lang)}</div><small class="photo-note">${t('photoNote')}</small>
+  $('item-body').innerHTML = `<img class="detail-photo" id="detail-photo" src="assets/${item.photo}.webp" alt="">${item.referenceOnly ? '' : `<div class="inside-detail-action">${insideButton(item,lang)}</div><small class="photo-note">${t('photoNote')}</small>`}
     ${lang === 'tr' ? '' : `<p class="detail-text" lang="tr">${item.name.tr}</p>`}
     ${item.description ? `<p class="detail-text dish-description">${item.description[lang]}</p>` : ''}
     ${item.price === null ? `<span class="detail-price unknown">${t('ask')}</span>` : ''}
-    ${item.price === null ? `<p class="detail-text">${t('priceNote')}</p>` : ''}
-    ${nutritionMarkup(item,lang,{open:showNutrition})}
+    ${item.price === null && !item.referenceOnly ? `<p class="detail-text">${t('priceNote')}</p>` : ''}
+    ${item.referenceOnly ? '' : nutritionMarkup(item,lang,{open:showNutrition})}
     `;
   $('item-footer').innerHTML = `${socialBar(item)}
     ${item.price === null ? '' : `<button type="button" class="primary" data-add="${item.id}" data-detail>${icon('plus')}${t('add')} · ${money(item.price)}</button>`}`;
   if (!$('item-dialog').open) $('item-dialog').showModal();
   $('item-body').scrollTop = 0;
-  if (showNutrition) requestAnimationFrame(() => {
+  if (showNutrition && !item.referenceOnly) requestAnimationFrame(() => {
     const panel = $('item-body').querySelector('.nutrition-panel');
     panel.scrollIntoView({block:'start'});
     panel.querySelector('summary').focus({preventScroll:true});
@@ -779,9 +779,9 @@ document.addEventListener('click', async event => {
     return;
   }
   if (data.item) openItem(data.item);
-  if (data.inside) openInside(byId.get(data.inside),lang);
+  if (data.inside && !byId.get(data.inside)?.referenceOnly) openInside(byId.get(data.inside),lang);
   if (data.nutrition) { if ($('inside-dialog').open) $('inside-dialog').close(); openItem(data.nutrition,true); }
-  if (data.share) { pauseViewTimers(); openShare(byId.get(data.share),lang); }
+  if (data.share && !byId.get(data.share)?.referenceOnly) { pauseViewTimers(); openShare(byId.get(data.share),lang); }
   if (data.close) $(data.close).close();
   const isOffer = 'offer' in data;
   if (data.add && update(data.add,1,isOffer)) {
@@ -850,7 +850,7 @@ document.addEventListener('click', async event => {
       $('cart').querySelector('.close').focus();
       break;
     case 'copy': await copyText(orderText(),$('cart-footer')); break;
-    case 'share': if (itemOpen) openShare(itemOpen,lang); break;
+    case 'share': if (itemOpen && !itemOpen.referenceOnly) openShare(itemOpen,lang); break;
   }
 });
 

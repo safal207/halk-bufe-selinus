@@ -1,5 +1,8 @@
-import {menu} from '../menu.js?v=pasta-retouch-20261107';
+import {menu as catalog} from '../menu.js?v=pasta-retouch-20261107-cold-drinks-1';
 import {analyzeMargin,formatTryCents} from '../owner-margin.js?v=owner-20261112';
+
+// Reference-only items do not have confirmed SKU costs or menu prices.
+const menu = catalog.filter(item => !item.referenceOnly);
 
 const labels = {
 tr:{

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {menu} from '../menu.js';
 
 const url = '/?lang=ru&view=feed&theme=light&time=day';
 const layoutCases = [
@@ -119,14 +120,16 @@ test('social reactions, localized rich sharing and one-wheel-one-card behavior',
   await page.locator('#share-close').click();
   await expect(page.locator('#share-dialog')).not.toBeVisible();
   const feed=page.locator('.menu-feed');
+  await expect(feed.locator(':scope > .feature')).toHaveCount(menu.length);
+  await expect(page.locator('[data-feed-progress]')).toHaveText(`1 / ${menu.length}`);
   await feed.scrollIntoViewIfNeeded();
   const box=await feed.boundingBox();
   expect(box).not.toBeNull();
   await page.mouse.move(box.x+box.width/2,box.y+Math.min(box.height/2,300));
   await page.mouse.wheel(0,180);
-  await expect(page.locator('[data-feed-progress]')).toContainText('2 / 44');
+  await expect(page.locator('[data-feed-progress]')).toContainText(`2 / ${menu.length}`);
   await page.mouse.wheel(0,180);
-  await expect(page.locator('[data-feed-progress]')).toContainText('2 / 44');
+  await expect(page.locator('[data-feed-progress]')).toContainText(`2 / ${menu.length}`);
 });
 
 test('non-functional: quick interactive startup, no JS exceptions, reduced-motion, zero decorative pointer interception',async({page})=>{
@@ -361,4 +364,33 @@ test('owner incomplete POS guard: duplicate transaction prevents misleading reve
   await expect(page.locator('#kpi-contribution')).toHaveText('—');
   await expect(page.locator('#result-note')).toContainText('Ошибки в чеках');
   await expect(page.locator('#warning-items')).toContainText('duplicate line_id');
+});
+
+test('cold drink references never break the menu or enter an order',async({page})=>{
+  const errors=[];
+  page.on('pageerror',error=>errors.push(String(error)));
+  await page.addInitScript(()=>{
+    localStorage.setItem('halk-bufe-selinus:v1:basket',JSON.stringify({pepsi:2,water:1}));
+  });
+  await openMenu(page);
+  await page.locator('[data-category="cold-drinks"]').click();
+  const card=page.locator('.menu-feed > .feature[data-dish="pepsi"]');
+  await expect(page.locator('.menu-feed > .feature')).toHaveCount(2);
+  await expect(card).toContainText('Цена на кассе');
+  await expect(card).toContainText('Общее фото холодильника');
+  await expect(card.locator('[data-add], [data-inside], [data-nutrition], [data-share]')).toHaveCount(0);
+  await expect.poll(()=>card.locator('img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  // Open the detail from the title, not a tap on the photo's like-enabled surface.
+  await card.locator('.item-open').click();
+  const details=page.locator('#item-dialog');
+  await expect(details).toBeVisible();
+  await expect(details).toContainText('Общее фото холодильника');
+  await expect(details.locator('[data-add], [data-inside], [data-share], .nutrition-panel')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(details).not.toBeVisible();
+  await page.locator('#search-toggle').click();
+  await page.locator('#search').fill('Pepsi');
+  await expect(page.locator('.menu-feed > .feature')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Корзина · 0'})).toBeVisible();
+  expect(errors).toEqual([]);
 });

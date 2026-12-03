@@ -16,9 +16,11 @@ const compose=mod('share-content.js','composeShare');
 const langs=['tr','ru','en','de'];
 const htmlEscape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-test('all 44 dishes have truthful rich localized share copy and social preview pages',()=>{
-  assert.equal(menu.length,44);
-  for(const item of menu)for(const lang of langs){
+const documentedMenu=menu.filter(item=>!item.referenceOnly);
+
+test('all 44 documented dishes have truthful rich localized share copy and social preview pages',()=>{
+  assert.equal(documentedMenu.length,44);
+  for(const item of documentedMenu)for(const lang of langs){
     const info=compose(item,lang,nutrition[item.id],copy[lang].ask);
     assert.ok(info.details.includes(item.name[lang]),item.id+' '+lang);
     assert.ok(info.details.includes(info.price),item.id+' price');

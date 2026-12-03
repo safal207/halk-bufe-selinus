@@ -1,4 +1,4 @@
-import {menu} from './menu.js?v=pasta-retouch-20261107';
+import {menu} from './menu.js?v=pasta-retouch-20261107-cold-drinks-1';
 
 export const byId = new Map(menu.map(item => [item.id,item]));
 export const languages = ['tr','ru','en','de'];

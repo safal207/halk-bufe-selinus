@@ -8,9 +8,11 @@ const {menu}=await import(new URL(folder+'menu.js',import.meta.url));
 const {nutritionData}=await import(new URL(folder+'nutrition-data.js',import.meta.url));
 const {insideContent,insideButton,insideLabels,openInside,setupInside}=await import(new URL(folder+'inside.js',import.meta.url));
 
-test('every dish has a qualified ingredient diagram in all 4 languages',()=>{
-  assert.equal(menu.length,44);
-  for(const dish of menu)for(const lang of ['tr','ru','en','de']){
+const documentedMenu=menu.filter(item=>!item.referenceOnly);
+
+test('every documented dish has a qualified ingredient diagram in all 4 languages',()=>{
+  assert.equal(documentedMenu.length,44);
+  for(const dish of documentedMenu)for(const lang of ['tr','ru','en','de']){
     const data=insideContent(dish,lang);
     assert.equal(data.itemId,dish.id);
     assert.equal(data.title,dish.name[lang]);
