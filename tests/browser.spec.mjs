@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {menu} from '../menu.js';
 
 const url = '/?lang=ru&view=feed&theme=light&time=day';
 const layoutCases = [
@@ -119,14 +120,16 @@ test('social reactions, localized rich sharing and one-wheel-one-card behavior',
   await page.locator('#share-close').click();
   await expect(page.locator('#share-dialog')).not.toBeVisible();
   const feed=page.locator('.menu-feed');
+  await expect(feed.locator(':scope > .feature')).toHaveCount(menu.length);
+  await expect(page.locator('[data-feed-progress]')).toHaveText(`1 / ${menu.length}`);
   await feed.scrollIntoViewIfNeeded();
   const box=await feed.boundingBox();
   expect(box).not.toBeNull();
   await page.mouse.move(box.x+box.width/2,box.y+Math.min(box.height/2,300));
   await page.mouse.wheel(0,180);
-  await expect(page.locator('[data-feed-progress]')).toContainText('2 / 44');
+  await expect(page.locator('[data-feed-progress]')).toContainText(`2 / ${menu.length}`);
   await page.mouse.wheel(0,180);
-  await expect(page.locator('[data-feed-progress]')).toContainText('2 / 44');
+  await expect(page.locator('[data-feed-progress]')).toContainText(`2 / ${menu.length}`);
 });
 
 test('non-functional: quick interactive startup, no JS exceptions, reduced-motion, zero decorative pointer interception',async({page})=>{
